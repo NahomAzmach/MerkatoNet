@@ -11,7 +11,7 @@ const base = () => config.geoUrl ?? `http://127.0.0.1:${LOCAL_PORT}`;
 /** When GEO_URL isn't set, run the Python service as a child process so one command starts everything. */
 export function startGeoService(): ChildProcess | null {
   if (config.geoUrl) return null;
-  const python = path.resolve("geo/.venv/bin/python");
+  const python = path.resolve("geo/.venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
   if (!fs.existsSync(python)) {
     console.warn("[geo] geo/.venv is missing. Run `npm run geo:setup`; file intake and screening are off until then.");
     return null;

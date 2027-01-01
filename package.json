@@ -9,13 +9,13 @@
   },
   "scripts": {
     "setup": "npm install && npm run geo:setup",
-    "geo:setup": "python3 -m venv geo/.venv && geo/.venv/bin/pip install -r geo/requirements-dev.txt",
-    "dev": "NODE_ENV=development tsx server/index.ts",
+    "geo:setup": "node scripts/geo.mjs setup",
+    "dev": "tsx server/index.ts",
     "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
-    "start": "NODE_ENV=production node dist/index.js",
+    "start": "node dist/index.js --production",
     "check": "tsc",
     "test": "vitest run",
-    "test:geo": "cd geo && .venv/bin/python -m pytest -q",
+    "test:geo": "node scripts/geo.mjs test",
     "demo": "tsx scripts/demo.ts",
     "db:generate": "drizzle-kit generate"
   },

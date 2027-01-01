@@ -3,17 +3,29 @@ on: [push, pull_request]
 permissions: { contents: read }
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg fonts-dejavu-core
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg fonts-dejavu-core
       - run: npm ci
       - run: npm run geo:setup
       - run: npm run check
       - run: npm test
       - run: npm run test:geo
       - run: npm run build
+      # Start the app the way the README says and run the sample station through it.
+      - name: Demo against a running server
+        shell: bash
+        run: |
+          npm run dev > server.log 2>&1 &
+          for i in $(seq 60); do curl -s localhost:5000/api/status | grep -q '"geo":true' && break; sleep 1; done
+          npm run demo || { cat server.log; exit 1; }

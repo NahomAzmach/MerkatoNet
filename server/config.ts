@@ -5,6 +5,9 @@ import path from "node:path";
 const envFile = path.resolve(".env");
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
+// A flag as well as the variable, because Windows shells can't set a variable inside an npm script.
+if (process.argv.includes("--production")) process.env.NODE_ENV = "production";
+
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
 const dataDir = path.resolve(env("DATA_DIR") ?? "data");

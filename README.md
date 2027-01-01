@@ -19,7 +19,9 @@ MerkatoNet never calls coffee "EUDR certified". Sealed lots are labelled "Pre-Sc
 
 ## Run it
 
-You need Node 20+, Python 3.11+, and `espeak-ng` and `ffmpeg` for voice.
+You need Node 20+ and Python 3.11+, on Linux, macOS or Windows. `espeak-ng` is optional and adds spoken prompts; `ffmpeg` is only needed for speech to text.
+
+In Windows PowerShell, type `npm.cmd` instead of `npm` if you see "running scripts is disabled on this system".
 
 ```bash
 npm run setup
