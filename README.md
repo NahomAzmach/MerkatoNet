@@ -63,7 +63,7 @@ Everything is optional; see [.env.example](.env.example).
 - **Get a Whisp key.** The built-in check uses two maps and is a first filter, not what buyers expect. Packs and lots say which was used.
 - **Try the outside services with real accounts.** Whisp, Telegram, Africa's Talking, speech to text and the reading aid were written against their documentation and, for Whisp and Telegram, tested against stand-ins. None has run live.
 - **Decide where the data lives.** Ethiopia's Personal Data Protection Proclamation 1321/2024 applies. The server can run in Ethiopia. Plot shapes go to Whisp when its key is set, photos and statements go to Anthropic when the reading aid is on, and OpenStreetMap sees which area a user looks at.
-- **Know what it can't do.** Lists using the old Adindan datum are not converted automatically, so check UTM imports against the map. Manager and buyer screens are in English only. Money does not move through the app.
+- **Know what it can't do.** Spreadsheets in the old Adindan datum are read as WGS84, about 200 m off, so check UTM imports against the map (GeoJSON that names the datum is converted). Manager and buyer screens are in English only. Money does not move through the app.
 - **Back up `data/` (or the `files` volume) and the database together.** Evidence must be kept for five years.
 
 ## How it is built
