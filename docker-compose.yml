@@ -1,0 +1,26 @@
+services:
+  web:
+    build: { context: ., target: web }
+    ports: ["5000:5000"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgres://merkatonet:merkatonet@db:5432/merkatonet
+      GEO_URL: http://geo:8077
+      DATA_DIR: /data
+    volumes: ["files:/data"]
+    depends_on:
+      db: { condition: service_healthy }
+      geo: { condition: service_started }
+    restart: unless-stopped
+  geo:
+    build: { context: ., target: geo }
+    env_file: [{ path: .env, required: false }]
+    restart: unless-stopped
+  # Not published outside the compose network. Change the password if you publish it.
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: merkatonet, POSTGRES_PASSWORD: merkatonet, POSTGRES_DB: merkatonet }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U merkatonet"], interval: 3s, retries: 20 }
+    restart: unless-stopped
+volumes: { files: {}, db: {} }

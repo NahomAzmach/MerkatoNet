@@ -1,0 +1,9 @@
+Farmer ID;Full Name;Plot ID;Hectares;GPS Latitude;GPS Longitude
+F-0001;Demo Farmer 1;Laga 1;0,8;5.858000;38.878000
+F-0002;Demo Farmer 2;Laga 2;0,5;38.884000;5.852000
+F-0003;Demo Farmer 3;Laga 3;1,2;"5° 52' 12.00"" N";"38° 53' 45.60"" E"
+F-0004;Demo Farmer 4;Laga 4;0,9;5.852412;38.860180
+F-0005;Demo Farmer 5;Laga 5;6,5;5.864210;38.859830
+F-0006;Demo Farmer 6;Laga 6;0,7;5.84;38.91
+F-0007;Demo Farmer 7;Laga 7;1,1;58.52000;38.878800
+F-0008;Demo Farmer 8;Laga 8;1,0;6.160300;38.206000

@@ -1,0 +1,253 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0009",
+    "plot_id": "Laga 9",
+    "farmer_name": "Demo Farmer 9",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8594,
+       5.9234
+      ],
+      [
+       38.8606,
+       5.92352
+      ],
+      [
+       38.86072,
+       5.9246
+      ],
+      [
+       38.85958,
+       5.92466
+      ],
+      [
+       38.8594,
+       5.9234
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0010",
+    "plot_id": "Laga 10",
+    "farmer_name": "Demo Farmer 10",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8594,
+       5.8455
+      ],
+      [
+       38.86072,
+       5.8467
+      ],
+      [
+       38.8606,
+       5.84562
+      ],
+      [
+       38.85958,
+       5.84676
+      ],
+      [
+       38.8594,
+       5.8455
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0011",
+    "plot_id": "Laga 11",
+    "farmer_name": "Demo Farmer 11",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8593,
+       5.8873
+      ],
+      [
+       38.8607,
+       5.88744
+      ],
+      [
+       38.86084,
+       5.8887
+      ],
+      [
+       38.85951,
+       5.88877
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0012",
+    "plot_id": "Laga 12",
+    "farmer_name": "Demo Farmer 12",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       5.8753,
+       38.8713
+      ],
+      [
+       5.87544,
+       38.8727
+      ],
+      [
+       5.8767,
+       38.87284
+      ],
+      [
+       5.87677,
+       38.87151
+      ],
+      [
+       5.8753,
+       38.8713
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0013",
+    "plot_id": "Laga 13",
+    "farmer_name": "Demo Farmer 13",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8895,
+       5.9055
+      ],
+      [
+       38.8905,
+       5.9056
+      ],
+      [
+       38.8906,
+       5.9065
+      ],
+      [
+       38.88965,
+       5.90655
+      ],
+      [
+       38.8895,
+       5.9055
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0013",
+    "plot_id": "Laga 13b",
+    "farmer_name": "Demo Farmer 13",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8655,
+       5.9115
+      ],
+      [
+       38.8665,
+       5.9116
+      ],
+      [
+       38.8666,
+       5.9125
+      ],
+      [
+       38.86565,
+       5.91255
+      ],
+      [
+       38.8655,
+       5.9115
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "farmer_code": "F-0014",
+    "plot_id": "Laga 14",
+    "farmer_name": "Demo Farmer 14",
+    "note": "synthetic demo plot"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       38.8589,
+       5.8689
+      ],
+      [
+       38.8611,
+       5.86912
+      ],
+      [
+       38.86132,
+       5.8711
+      ],
+      [
+       38.85923,
+       5.87121
+      ],
+      [
+       38.8589,
+       5.8689
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
