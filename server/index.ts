@@ -1,70 +1,46 @@
-import express, { type Request, Response, NextFunction } from "express";
+import { createServer } from "node:http";
+import express from "express";
+import { config } from "./config";
+import { openDb, shutdownDb } from "./db";
+import { pushResults } from "./bot/engine";
+import { startTelegram } from "./bot/telegram";
+import { startGeoService } from "./core/geo";
+import { onResults, resumeJobs, startJobs } from "./core/jobs";
 import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import { serveWeb } from "./web";
+
+await openDb();
+await resumeJobs();
+const geoProcess = startGeoService();
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
+app.disable("x-powered-by");
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
+app.use((_req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "SAMEORIGIN" });
   next();
 });
+app.use("/telegram", express.json({ limit: "1mb" }));
+const stopTelegram = await startTelegram(app);
+onResults(pushResults);
+registerRoutes(app);
 
-(async () => {
-  const server = await registerRoutes(app);
+const server = createServer(app);
+await serveWeb(app, server);
+const stopJobs = startJobs();
+server.listen(config.port, "0.0.0.0", () => console.log(`MerkatoNet is running at ${config.publicUrl}`));
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
-  });
-
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
-
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
-})();
+let closing = false;
+async function stop() {
+  if (closing) return;
+  closing = true;
+  stopJobs();
+  stopTelegram();
+  geoProcess?.kill();
+  server.closeAllConnections();
+  server.close();
+  await shutdownDb();
+  process.exit(0);
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);

@@ -1,0 +1,4 @@
+# Optional: speech recognition for voice notes (several GB with model weights).
+# Without these, voice notes are stored as evidence and a person types the transcript.
+torch>=2.5
+transformers>=4.46

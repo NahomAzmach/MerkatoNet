@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+.env
+geo/.venv
+__pycache__/
+.pytest_cache/
+*.log
