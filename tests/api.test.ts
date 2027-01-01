@@ -113,7 +113,8 @@ describe("from sealed lot to buyer", () => {
     const buyer = client();
     const shown = JSON.stringify((await buyer.call("GET", "/public/listings")).body);
     expect(shown).toContain(lot.code);
-    for (const secret of ["Secret", "F-1", "38."]) expect(shown).not.toContain(secret);
+    for (const secret of ["Secret", '"F-1', "coordinates"]) expect(shown).not.toContain(secret);
+    expect(shown.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "")).not.toMatch(/38\.\d/); // farm longitudes; times can end in 38.675
     const bid = (usdPerKg: number, kg = 70) => buyer.call("POST", `/public/listings/${listing.id}/offers`, { buyerName: "B", buyerEmail: "b@example.com", company: "Roaster", country: "DE", operatorSize: "small", kg, usdPerKg });
     expect((await bid(9, 9999)).status).toBe(400);
     const low1 = (await bid(8)).body.token, win = (await bid(9)).body.token;
