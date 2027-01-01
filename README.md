@@ -1,107 +1,88 @@
-# MerkatoNet Ethiopia
+# MerkatoNet
 
-[MerkatoNet Website](https://merkatoNet.xyz)
+EU buyers must be able to show that the coffee they import did not come from land deforested after 31 December 2020 (the EU Deforestation Regulation, EUDR). One unchecked farm in a mixed lot puts the whole lot at risk. MerkatoNet checks plots **before cherry is mixed** at the washing station, and helps Ethiopian shade coffee that satellite maps mistake for forest.
 
-MerkatoNet is an agricultural market connection platform that connects Ethiopian farmers and buyers. The platform features real-time market prices, product listings, and SMS notification capabilities.
+Clerks use it in Afaan Oromoo, Amharic or English, in the browser or in Telegram.
 
-## Features
+![The weigh-in screen](docs/weigh-in.png)
 
-- **Authentication System**: Firebase-based authentication with phone number and Google sign-in options
-- **Market Price Tracking**: Real-time updates on agricultural product prices
-- **Product Listings**: Browse and search for various agricultural products
-- **SMS Notifications**: Subscribe to price alerts via SMS for commodities you're interested in
-- **Multilingual Support**: Available in English and Amharic
-- **Responsive Design**: Works on mobile, tablet, and desktop devices
+## What it does
 
-## Tech Stack
+1. **Takes the list you have.** CSV, Excel, KML or GeoJSON, in degrees, degrees-minutes-seconds, UTM or MGRS. Or a pin or walked corners from a phone.
+2. **Repairs locations for the EU format.** Swapped or unclosed coordinates, self-crossing boundaries, six decimals. Plots over 4 ha need a boundary, not a pin.
+3. **Checks each plot** with FAO's Whisp, or with two public forest maps when no Whisp key is set, and fetches Sentinel-2 images from before the cut-off and from now.
+4. **Shows the lane at the scale.** Lot A (EU-ready), Hold, or Lot B (domestic or non-EU). Unclear cherry can't enter Lot A.
+5. **Collects shade-coffee evidence.** A photo, the farmer's voice, three questions. A manager decides. Farmers can appeal.
+6. **Seals the lot with an evidence pack.** GeoJSON, images, statements, decisions and legality documents in one file under 25 MB, kept for five years. The lot can be listed for buyers, who get the pack once their offer is accepted.
 
-- **Frontend**: React, TypeScript, Tailwind CSS, shadcn/ui
-- **Backend**: Express, Node.js
-- **Database**: PostgreSQL with Drizzle ORM
-- **Authentication**: Firebase Authentication
-- **SMS Service**: Twilio (configurable)
-- **State Management**: React Query
-- **Routing**: Wouter
+MerkatoNet never calls coffee "EUDR certified". Sealed lots are labelled "Pre-Screened — Ready for Operator Review": the EU operator makes the decision and files the due diligence statement.
 
-## Getting Started
+## Run it
 
-### Prerequisites
+You need Node 20+, Python 3.11+, and `espeak-ng` and `ffmpeg` for voice.
 
-- Node.js 18+
-- npm or yarn
-
-### Environment Setup
-
-The project requires the following environment variables:
-
-```
-# Firebase Configuration
-VITE_FIREBASE_API_KEY=your_firebase_api_key
-VITE_FIREBASE_APP_ID=your_firebase_app_id
-VITE_FIREBASE_PROJECT_ID=your_firebase_project_id
-
-# Optional: Twilio for SMS (not required for development)
-TWILIO_ACCOUNT_SID=your_twilio_account_sid
-TWILIO_AUTH_TOKEN=your_twilio_auth_token
-TWILIO_PHONE_NUMBER=your_twilio_phone_number
+```bash
+npm run setup
 ```
 
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/MerkatoNet-ethiopia.git
-   cd MerkatoNet-ethiopia
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
-
-4. Open your browser and navigate to `http://localhost:5000`
-
-
-## Project Structure
-
-```
-├── client/              # Frontend code
-│   └── src/
-│       ├── components/  # React components
-│       ├── context/     # Context providers
-│       ├── hooks/       # Custom React hooks
-│       ├── lib/         # Utility functions
-│       └── pages/       # Page components
-├── server/              # Backend code
-│   ├── routes.ts        # API routes
-│   ├── storage.ts       # Data storage layer
-│   └── twilio.ts        # Twilio integration
-└── shared/              # Shared code
-    └── schema.ts        # Database schema
+```bash
+npm run dev
 ```
 
-## API Endpoints
+Open http://localhost:5000. In a second terminal, this fills a made-up station with real satellite results and prints its logins:
 
-- `GET /api/market/prices/current` - Get current market prices
-- `GET /api/market/prices/history` - Get historical price data
-- `GET /api/market/insights` - Get market insights and analysis
-- `POST /api/sms/subscribe` - Subscribe to SMS price alerts
-- `POST /api/sms/unsubscribe` - Unsubscribe from SMS alerts
-- `GET /api/sms/status` - Check SMS subscription status
+```bash
+npm run demo
+```
 
-## Deployment
+With Docker (app, map service and Postgres):
 
-The application is configured for deployment on Replit.
+```bash
+docker compose up --build
+```
 
-## Acknowledgments
+Without Docker, in production: `npm run build`, then `npm start`.
 
-- [shadcn/ui](https://ui.shadcn.com/) - UI component library
-- [Tailwind CSS](https://tailwindcss.com/) - CSS framework
-- [Firebase](https://firebase.google.com/) - Authentication and database
-- [Twilio](https://www.twilio.com/) - SMS service
-- [Drizzle ORM](https://orm.drizzle.team/) - Database ORM
+## Settings
+
+Everything is optional; see [.env.example](.env.example).
+
+| Setting | Without it |
+|---|---|
+| `WHISP_API_KEY` | Plots are checked with ESA WorldCover 2020 and Hansen forest loss |
+| `TELEGRAM_BOT_TOKEN` | The same conversation runs under Copilot in the browser |
+| `DATABASE_URL` | An embedded Postgres under `data/` |
+| `PUBLIC_URL` | QR codes point to localhost |
+| `AFRICASTALKING_*` | No text message when a plot is flagged |
+| `ASR_MODEL` | A person writes down the recordings |
+| `AI_ASSIST` and `ANTHROPIC_API_KEY` | No reading aid for reviewers |
+
+## Before real use
+
+- **Have native speakers check the Afaan Oromoo and Amharic.** The wording in `shared/messages.ts` and `client/src/strings.ts`, and the synthetic voice prompts, have not been reviewed by one.
+- **Get a Whisp key.** The built-in check uses two maps and is a first filter, not what buyers expect. Packs and lots say which was used.
+- **Try the outside services with real accounts.** Whisp, Telegram, Africa's Talking, speech to text and the reading aid were written against their documentation and, for Whisp and Telegram, tested against stand-ins. None has run live.
+- **Decide where the data lives.** Ethiopia's Personal Data Protection Proclamation 1321/2024 applies. The server can run in Ethiopia. Plot shapes go to Whisp when its key is set, photos and statements go to Anthropic when the reading aid is on, and OpenStreetMap sees which area a user looks at.
+- **Know what it can't do.** Lists using the old Adindan datum are not converted automatically, so check UTM imports against the map. Manager and buyer screens are in English only. Money does not move through the app.
+- **Back up `data/` (or the `files` volume) and the database together.** Evidence must be kept for five years.
+
+## How it is built
+
+```
+client/      React: weigh-in, plots, lots, copilot, market
+server/      Express: gate and lots (core/), Telegram and web chat (bot/), API (routes.ts)
+shared/      Lane rules, database schema, messages in three languages
+geo/         Python service: import, repair, checks, satellite images, voice
+samples/     A deliberately messy plot list and test evidence
+```
+
+- Lane rules are in `shared/domain.ts`; the server applies them again on every delivery, move and seal.
+- A plot is identified by its shape, harvest season and station, so a farmer who changes station starts a new record.
+- Every decision goes into a log in which each entry is tied to the one before it. The Log screen checks it.
+- Plot shapes are stored as GeoJSON and the geometry work happens in Python, so plain Postgres is enough and PostGIS isn't needed.
+
+```bash
+npm run check && npm test && npm run test:geo
+```
+
+Satellite images contain modified Copernicus Sentinel data. Forest maps: ESA WorldCover 2020 (CC BY 4.0) and Hansen/UMD/Google/USGS/NASA Global Forest Change (CC BY 4.0). Background map © OpenStreetMap contributors.
