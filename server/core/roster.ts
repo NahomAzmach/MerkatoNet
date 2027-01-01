@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 import { LANE_OF, plotState, type Geometry, type PlotState } from "@shared/domain";
-import { evidence, farmers, plots, registrations, type Evidence, type Farmer, type Plot, type Registration } from "@shared/schema";
+import { deliveries, evidence, farmers, lots, plots, registrations, type Evidence, type Farmer, type Plot, type Registration } from "@shared/schema";
 import { db, type Conn } from "../db";
 import { record } from "./audit";
 import { actorName, type Actor } from "./auth";
@@ -119,6 +119,7 @@ export async function mapPlot(
 const ISSUE_TEXT: Record<string, string> = {
   outside_ethiopia: "This location is outside Ethiopia.",
   too_few_corners: "A boundary needs at least three different corners.",
+  in_sealed_lot: "This plot is in a sealed lot, so its location can't change.",
   claimed_by_other_farmer: "This exact plot is already registered to another farmer this season.",
 };
 const describeIssues = (i: string[]) => ISSUE_TEXT[i[0]] ?? "This location could not be used.";
@@ -166,7 +167,25 @@ async function register(
         continue;
       }
       let id: number;
-      if (old) {
+      // The same farmer and plot name with a new shape is a corrected location, not a second plot.
+      const [moved] = old || !p.plot_label ? [] : await tx.select().from(registrations)
+        .where(and(stationSeason(a), eq(registrations.farmerId, farmer.id), eq(registrations.label, p.plot_label)));
+      if (moved) {
+        if (await inSealedLot(tx, moved.id)) {
+          report.rejected.push({ ref: p.ref, label: p.plot_label, issues: ["in_sealed_lot"] });
+          continue;
+        }
+        // Decisions and evidence were about the old ground.
+        await tx.update(evidence).set({ status: "rejected", reviewNote: "The plot's location was changed." })
+          .where(eq(evidence.registrationId, moved.id));
+        await tx.update(registrations).set({
+          plotHash: p.hash, source: opts.source, fixes: p.fixes, issues, blocking, override: null, overrideRisk: null, overrideNote: null,
+          overrideBy: null, overrideAt: null, appealStatus: null, appealNote: null, appealAt: null, notifiedState: null, createdBy: a.user.id,
+        }).where(eq(registrations.id, moved.id));
+        await record(tx, a.station.id, actorName(a), "plot.location_changed", `plot #${moved.id}`, { from: moved.plotHash, to: p.hash });
+        id = moved.id;
+        report.updated++;
+      } else if (old) {
         await tx.update(registrations).set({ issues, blocking, fixes: p.fixes, label: p.plot_label ?? old.label }).where(eq(registrations.id, old.id));
         id = old.id;
         report.updated++;
@@ -190,6 +209,26 @@ async function register(
     });
   });
   return report;
+}
+
+async function inSealedLot(tx: Conn, registrationId: number): Promise<boolean> {
+  const [hit] = await tx.select({ id: deliveries.id }).from(deliveries).innerJoin(lots, eq(deliveries.lotId, lots.id))
+    .where(and(eq(lots.status, "sealed"), sql`${deliveries.registrationIds} @> ${JSON.stringify([registrationId])}::jsonb`)).limit(1);
+  return !!hit;
+}
+
+/** For entries made by mistake. Anything that already has cherry or evidence behind it stays on record. */
+export async function removePlot(a: Actor, id: number): Promise<void> {
+  const row = await rosterRow(a, id);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(7302, ${a.station.id}::int)`);
+    const [used] = await tx.select({ id: deliveries.id }).from(deliveries).where(sql`${deliveries.registrationIds} @> ${JSON.stringify([id])}::jsonb`).limit(1);
+    const [told] = await tx.select({ id: evidence.id }).from(evidence).where(and(eq(evidence.registrationId, id), isNotNull(evidence.submittedAt))).limit(1);
+    if (used || told) throw new AppError("This plot has deliveries or evidence, so it stays on record. Map it again to correct its location.", 409, "in_use");
+    await tx.delete(evidence).where(eq(evidence.registrationId, id));
+    await tx.delete(registrations).where(eq(registrations.id, id));
+    await record(tx, a.station.id, actorName(a), "plot.removed", `plot #${id}`, { label: row.reg.label, plot: row.plot.hash });
+  });
 }
 
 /** Bring last season's list forward. Plots keep their screening; decisions are made again. */

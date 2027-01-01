@@ -72,7 +72,7 @@ export async function announceResults(): Promise<number> {
       await record(tx, r.reg.stationId, SYSTEM, "plot.screened", `plot #${r.reg.id}`, {
         plot: r.plot.hash, risk: r.plot.risk, engine: r.plot.details?.engineVersion ?? null, state: r.state,
       });
-      if (r.state === "needs_evidence" && !r.evidence) await requestEvidence(tx, r.reg, station.defaultLang, SYSTEM, "more_info_needed");
+      if (r.state === "needs_evidence" && (!r.evidence || r.evidence.status === "rejected")) await requestEvidence(tx, r.reg, station.defaultLang, SYSTEM, "more_info_needed");
     });
     if (r.reg.createdBy) people.set(r.reg.createdBy, [...(people.get(r.reg.createdBy) ?? []), r]);
     if (LANE_OF[r.state] === "B") flaggedAt.set(station.id, [...(flaggedAt.get(station.id) ?? []), r]);

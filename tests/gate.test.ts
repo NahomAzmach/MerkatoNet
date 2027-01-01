@@ -171,6 +171,37 @@ describe("roster", () => {
     expect(claimed.rejected[0].issues).toEqual(["claimed_by_other_farmer"]);
   });
 
+  it("replaces a bad location in place, so held cherry is freed", async () => {
+    const { manager, clerk } = await h.station();
+    const [p] = await h.addPlots(clerk, [{ farmer: "F-1", label: "Hill", blocking: ["polygon_required"] }]);
+    const d = await h.ledger.recordDelivery(clerk, { farmerId: p.farmer.id, kg: 20 });
+    expect([p.state, d.delivery.lane]).toEqual(["fix_geometry", "HOLD"]);
+    const [fixed] = await h.addPlots(clerk, [{ farmer: "F-1", label: "Hill" }]);
+    expect([fixed.reg.id, fixed.state]).toEqual([p.reg.id, "cleared"]);
+    const { lot } = await h.ledger.moveDelivery(clerk, d.delivery.id, "A");
+    await h.ledger.sealLot(manager, lot!.id);
+    const late = await h.rosterCore.importFile(clerk, Buffer.from(JSON.stringify({ features: [{ type: "Feature", geometry: { type: "Point", coordinates: [38.5, 5.51] }, properties: { farmer_code: "F-1", plot_label: "Hill" } }] })), "x.geojson");
+    expect(late.rejected[0].issues).toEqual(["in_sealed_lot"]);
+    expect(await h.code(h.rosterCore.removePlot(clerk, p.reg.id))).toBe("in_use");
+  });
+
+  it("drops decisions made about the old location, and asks again", async () => {
+    const { manager, clerk } = await h.station();
+    const [p] = await h.addPlots(clerk, [{ farmer: "F-1", label: "Hill", risk: "more_info_needed" }]);
+    await h.giveEvidence(clerk, p.reg.id);
+    await h.evidenceCore.reviewEvidence(manager, p.reg.id, "approve", "");
+    const [moved] = await h.addPlots(clerk, [{ farmer: "F-1", label: "Hill", risk: "more_info_needed" }]);
+    expect([moved.reg.id, moved.state]).toEqual([p.reg.id, "needs_evidence"]);
+    expect((await h.giveEvidence(clerk, p.reg.id)).state).toBe("evidence_submitted");
+  });
+
+  it("removes a plot entered by mistake", async () => {
+    const { clerk } = await h.station();
+    const [p] = await h.addPlots(clerk, [{ farmer: "F-1", risk: "more_info_needed" }]);
+    await h.rosterCore.removePlot(clerk, p.reg.id);
+    expect(await h.code(h.rosterCore.rosterRow(clerk, p.reg.id))).toBe("not_found");
+  });
+
   it("starts each season clean: plots carry over, decisions don't", async () => {
     let { manager, clerk } = await h.station();
     const [p] = await h.addPlots(clerk, [{ farmer: "F-1", risk: "more_info_needed" }]);

@@ -65,6 +65,8 @@ export async function buildPack(lotId: number): Promise<Lot> {
   const [lot] = await db.select().from(lots).where(eq(lots.id, lotId));
   const [station] = await db.select().from(stations).where(eq(stations.id, lot.stationId));
   const contents = await lotContents(db, lot);
+  // Evidence given for an earlier location says nothing about this one.
+  for (const r of contents.rows) if (r.evidence?.status === "rejected") r.evidence = null;
   const { rows, items } = contents;
   const people = new Map((await db.select().from(users).where(eq(users.stationId, station.id))).map((u) => [u.id, u]));
   // Reviewers are identified by role and number, like farmers by code. Names stay at the station.

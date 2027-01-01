@@ -153,6 +153,7 @@ export const MESSAGES = {
     en: "Check finished. Lot A: {a}. Need evidence: {hold}. Lot B: {b}.", am: "ማጣራቱ ተጠናቋል። ሎት A፦ {a}። ማስረጃ የሚያስፈልጋቸው፦ {hold}። ሎት B፦ {b}።", om: "Qorannoon xumurameera. Looti A: {a}. Ragaa kan barbaadan: {hold}. Looti B: {b}.",
   },
   evidence_none: { en: "No plot needs evidence right now.", am: "አሁን ማስረጃ የሚያስፈልገው ማሳ የለም።", om: "Ammaaf maasiin ragaa barbaadu hin jiru." },
+  fix_pick: { en: "These plots need a better location. Which one will you map again?", am: "እነዚህ ማሳዎች የተሻለ ቦታ ያስፈልጋቸዋል። የትኛውን እንደገና ይመዘግባሉ?", om: "Maasiiwwan kun bakka fooyya'aa barbaadu. Isa kam irra deebitanii galmeessitu?" },
   evidence_pick: { en: "These plots need evidence. Which one are you at?", am: "እነዚህ ማሳዎች ማስረጃ ያስፈልጋቸዋል። በየትኛው ላይ ነዎት?", om: "Maasiiwwan kun ragaa barbaadu. Isa kam irra jirtu?" },
   ask_photo: {
     en: "Plot {label}. Take a photo that shows the coffee trees and the shade trees above them, and send it. To keep the time and place inside the photo, send it as a File.",
@@ -212,6 +213,27 @@ export function smsText(lang: Lang, labels: string[]): string {
 }
 
 /** Why a row in a plot list couldn't be used, or what about a plot needs attention. */
+/** Refusals a clerk can run into at the scale, by error code. Anything else stays in English. */
+const ERRORS: Record<string, { am: string; om: string }> = {
+  gate_closed: { am: "ይህ ርክክብ ሎት A ውስጥ መግባት አይችልም፤ ሁሉም ማሳዎች አልጸደቁም።", om: "Dhiyeessiin kun Looti A seenuu hin danda'u: maasiin hundi hin mirkanoofne." },
+  already_pooled: { am: "ይህ ርክክብ አስቀድሞ ሎት ውስጥ ገብቷል፤ መዛወር አይችልም።", om: "Dhiyeessiin kun dursee looti seeneera, darbuu hin danda'u." },
+  bad_weight: { am: "ከ1 እስከ 20,000 ኪ.ግ ክብደት ያስገቡ።", om: "Ulfaatina kg 1 hanga 20,000 galchi." },
+  farmer_exists: { am: "ይህ የአርሶ አደር ኮድ አስቀድሞ ተመዝግቧል።", om: "Koodiin qonnaan bulaa kun dursee galmaa'eera." },
+  too_few_corners: { am: "ድንበር ቢያንስ ሦስት የተለያዩ ማዕዘኖች ያስፈልጉታል።", om: "Daangaan yoo xiqqaate golee adda addaa sadii barbaada." },
+  outside_ethiopia: { am: "ይህ ቦታ ከኢትዮጵያ ውጭ ነው።", om: "Bakki kun Itoophiyaan ala." },
+  claimed_by_other_farmer: { am: "ይህ ማሳ በዚህ ወቅት በሌላ አርሶ አደር ስም ተመዝግቧል።", om: "Maasiin kun bara kana maqaa qonnaan bulaa biraatiin galmaa'eera." },
+  geo_down: { am: "የካርታ አገልግሎቱ አይመልስም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።", om: "Tajaajilli kaartaa hin deebisu. Daqiiqaa tokko booda irra deebi'ii yaali." },
+  bad_photo: { am: "ይህ ፎቶ አይደለም።", om: "Kun suuraa miti." },
+  bad_voice: { am: "ይህ የድምጽ ቅጂ አይደለም።", om: "Kun sagalee waraabame miti." },
+  no_photo: { am: "የማሳውን ፎቶ ያክሉ።", om: "Suuraa maasichaa dabali." },
+  no_statement: { am: "የድምጽ መልዕክት ያክሉ ወይም አርሶ አደሩ ያሉትን ይጻፉ።", om: "Ergaa sagalee dabali yookiin waan qonnaan bulaan jedhe barreessi." },
+  not_requested: { am: "ለዚህ ማሳ ማስረጃ አልተጠየቀም።", om: "Maasii kanaaf ragaan hin gaafatamne." },
+  note_required: { am: "ምክንያቱን በአጭሩ ይጻፉ።", om: "Sababa isaa gabaabsii barreessi." },
+  manager_only: { am: "ይህን ማድረግ የሚችለው የጣቢያው ሥራ አስኪያጅ ብቻ ነው።", om: "Kana gochuu kan danda'u hoogganaa buufataa qofa." },
+  signed_out: { am: "መጀመሪያ ይግቡ።", om: "Dura seeni." },
+};
+export const errorText = (lang: Lang, code: string | undefined, english: string) => (lang !== "en" && code && ERRORS[code]?.[lang]) || english;
+
 export const ISSUES: Record<string, string> = {
   outside_ethiopia: "the location is outside Ethiopia",
   missing_coordinates: "no coordinates",
@@ -220,6 +242,7 @@ export const ISSUES: Record<string, string> = {
   too_many_vertices: "too many boundary points",
   unrepairable_shape: "the boundary can't be repaired",
   utm_zone_required: "the UTM zone is missing",
+  in_sealed_lot: "already in a sealed lot, so its location can't change",
   claimed_by_other_farmer: "already registered to another farmer this season",
   polygon_required: "over 4 ha: needs a walked boundary, not a single point",
   low_precision_unusable: "coordinates are too rough (about 100 m or worse)",

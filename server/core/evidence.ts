@@ -41,8 +41,8 @@ export interface EvidenceInput { photo: Media; voice?: Media | null; statement?:
 
 export async function submitEvidence(a: Actor, registrationId: number, input: EvidenceInput): Promise<RosterRow> {
   const row = await rosterRow(a, registrationId);
-  const current = row.evidence;
-  if (!current || current.status === "approved" || current.status === "rejected") {
+  const open = row.evidence && ["requested", "submitted"].includes(row.evidence.status) ? row.evidence : null;
+  if (!open && row.state !== "needs_evidence" && row.state !== "under_appeal") {
     throw new AppError("No evidence is being asked for on this plot.", 409, "not_requested");
   }
   if (!input.voice && !input.statement?.trim()) throw new AppError("Add a voice note or write what the farmer said.", 400, "no_statement");
@@ -50,6 +50,7 @@ export async function submitEvidence(a: Actor, registrationId: number, input: Ev
   const meta = input.photo.meta;
   const distance = meta?.lat != null && meta.lon != null ? distanceToPlot([meta.lon, meta.lat], row.plot.geometry) : null;
   await db.transaction(async (tx) => {
+    const current = open ?? await requestEvidence(tx, row.reg, input.lang, actorName(a), "offered");
     if (meta) await tx.update(media).set({ meta: { ...meta, distanceM: distance } }).where(eq(media.id, input.photo.id));
     await tx.update(evidence).set({
       status: "submitted", lang: input.lang, photoId: input.photo.id, voiceId: input.voice?.id ?? null,

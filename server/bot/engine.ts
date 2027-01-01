@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { LANE_OF, type Answers, type Lang, type Lane, type YesNo } from "@shared/domain";
-import { issueText, say, sayReason, type MessageKey } from "@shared/messages";
+import { errorText, issueText, say, sayReason, type MessageKey } from "@shared/messages";
 import { chats, deliveries, media, users, farmers as farmersTable } from "@shared/schema";
 import { config } from "../config";
 import { db } from "../db";
@@ -21,7 +21,7 @@ export interface Outgoing { text: string; buttons?: Button[][]; image?: Buffer; 
 
 interface State {
   step?: string;
-  farmerId?: number; code?: string; kg?: number; regIds?: number[]; next?: "deliver" | "map";
+  farmerId?: number; code?: string; label?: string; kg?: number; regIds?: number[]; next?: "deliver" | "map";
   pins?: [number, number][]; areaHa?: number;
   fileId?: string; fileName?: string; consent?: boolean;
   regId?: number; photoId?: number; voiceId?: number; statement?: string; answers?: Partial<Answers>;
@@ -69,7 +69,7 @@ async function process(chatId: string, actor: Actor | null, input: Incoming): Pr
   try {
     await route(talk, input);
   } catch (e) {
-    if (e instanceof AppError) talk.send(e.message, [[talk.b("btn_menu", "menu")]]);
+    if (e instanceof AppError) talk.send(errorText(talk.lang, e.code, e.message), [[talk.b("btn_menu", "menu")]]);
     else {
       console.error("[bot]", e);
       talk.send(talk.t("error"), [[talk.b("btn_menu", "menu")]]);
@@ -181,6 +181,11 @@ async function onCommand(k: Talk, command: string): Promise<void> {
       const row = await rosterRow(a, Number(arg));
       k.state = { step: "photo", regId: row.reg.id, code: row.reg.label };
       return askPhoto(k);
+    }
+    case "fix": {
+      const row = await rosterRow(a, Number(arg));
+      k.state = { step: "pin", next: "map", farmerId: row.farmer.id, code: row.farmer.code, label: row.reg.label };
+      return askPin(k);
     }
     case "q": return onAnswer(k, arg, arg2 as YesNo);
     case "hold": return listHolds(k);
@@ -326,7 +331,7 @@ async function finishBoundary(k: Talk) {
 
 async function savePlot(k: Talk) {
   const farmer = (await findFarmer(k.actor!, k.state.code!))!;
-  const r = await mapPlot(k.actor!, farmer, k.state.pins!, { areaHa: k.state.areaHa });
+  const r = await mapPlot(k.actor!, farmer, k.state.pins!, { areaHa: k.state.areaHa, label: k.state.label });
   const row = await rosterRow(k.actor!, r.registrationIds[0]);
   k.state = {};
   k.send(k.t("plot_saved", { label: row.reg.label }), [[k.b("btn_deliver", "deliver"), k.b("btn_menu", "menu")]]);
@@ -379,11 +384,13 @@ async function showStatus(k: Talk) {
 async function listEvidence(k: Talk) {
   k.state = {};
   const rows = await roster(db, stationSeason(k.actor!));
-  const need = rows.filter((r) => r.evidence?.status === "requested" && r.state !== "fix_geometry").slice(0, 20);
+  const need = rows.filter((r) => r.state === "needs_evidence" || (r.state === "under_appeal" && r.evidence?.status !== "submitted")).slice(0, 20);
+  const unplaced = rows.filter((r) => r.state === "fix_geometry").slice(0, 10);
   const out = rows.filter((r) => r.state === "flagged" || r.state === "quarantined").slice(0, 10);
   if (need.length) k.send(k.t("evidence_pick"), [...need.map((r) => [{ label: r.reg.label, data: `ev:${r.reg.id}` }]), [k.b("btn_menu", "menu")]]);
+  if (unplaced.length) k.send(k.t("fix_pick"), unplaced.map((r) => [{ label: r.reg.label, data: `fix:${r.reg.id}` }]));
   if (out.length) k.send(k.t("appeal_pick"), out.map((r) => [{ label: `${r.reg.label}: ${k.t("btn_appeal")}`, data: `appeal:${r.reg.id}` }]));
-  if (!need.length && !out.length) k.send(k.t("evidence_none"), [[k.b("btn_menu", "menu")]]);
+  if (!need.length && !out.length && !unplaced.length) k.send(k.t("evidence_none"), [[k.b("btn_menu", "menu")]]);
 }
 
 const askPhoto = async (k: Talk) => k.send(k.t("ask_photo", { label: k.state.code! }), [k.cancel()], { audio: await k.speak("ask_photo", { label: "" }) });

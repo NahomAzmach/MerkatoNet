@@ -22,7 +22,7 @@ import { downgradeLot, getLot, holdOutcome, lotContents, moveDelivery, recordDel
 import { listLot, makeOffer, offerByToken, priceBoard, publicListings, receipt, respondToOffer, stationOffers, withdrawListing } from "./core/market";
 import { smsReady } from "./core/notify";
 import { buildPack, packPath } from "./core/pack";
-import { addFarmer, carryForward, erasePersonalData, importFile, mapPlot, recordConsent, roster, rosterRow, stationSeason, type RosterRow } from "./core/roster";
+import { addFarmer, carryForward, erasePersonalData, importFile, mapPlot, recordConsent, removePlot, roster, rosterRow, stationSeason, type RosterRow } from "./core/roster";
 import { handle, pushDecision, type Incoming } from "./bot/engine";
 import { telegramName } from "./bot/telegram";
 
@@ -220,6 +220,7 @@ export function registerRoutes(app: Express) {
       history: history.map((h) => ({ at: h.at, actor: h.actor, action: h.action, data: h.data })),
     };
   }));
+  r.delete("/plots/:id", on((req) => removePlot(me(req), idOf(req))));
   r.get("/plots/:id/imagery", on(async (req, res) => {
     const row = await rosterRow(me(req), idOf(req));
     if (!row.plot.imageryMediaId) throw notFound("Image");

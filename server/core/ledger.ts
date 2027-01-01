@@ -122,6 +122,7 @@ export async function sealCheck(conn: Conn, a: Actor, lot: Lot): Promise<{ block
   add(warnings, "area_unknown", rows.filter((r) => !r.plot.areaHa).map((r) => r.reg.label));
   add(warnings, "also_at_another_station", rows.filter((r) => r.reg.issues.includes("also_at_another_station")).map((r) => r.reg.label));
   add(warnings, "overlapping_plots", rows.filter((r) => r.reg.issues.includes("overlaps_other_plot")).map((r) => r.reg.label));
+  add(warnings, "shape_changed", rows.filter((r) => r.reg.issues.includes("shape_changed_check_boundary")).map((r) => r.reg.label));
   add(warnings, "possible_canopy_thinning", rows.filter((r) => r.plot.imagery?.canopy_signal === "possible_thinning").map((r) => r.reg.label));
   add(warnings, "local_screen_only", rows.filter((r) => r.plot.engine !== "whisp").map((r) => r.reg.label));
   add(warnings, "imagery_not_ready", rows.filter((r) => r.plot.imageryStatus === "pending" || r.plot.imageryStatus === "running").map((r) => r.reg.label));
